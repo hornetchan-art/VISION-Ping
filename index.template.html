@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你到世界有多远</title>
+<style>
+  :root{
+    --page:#1B3B8F; --deep:#14307A; --ink:#F4F7FF;
+    --haze:rgba(244,247,255,.62); --faint:rgba(244,247,255,.22);
+    --b1:#FFFFFF; --b2:#FFE27A; --b3:#FFA94D; --b4:#FF7A9A;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .app{max-width:1440px;margin:0 auto;padding:28px 32px 36px}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.4vw,56px);line-height:1.05;
+    letter-spacing:.02em;margin:0}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;color:var(--ink);background:transparent;
+    border:1px solid var(--faint);border-radius:999px;padding:6px 14px;cursor:pointer}
+  button:hover{border-color:var(--ink)}
+  button[aria-pressed="true"]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+  button:focus-visible{outline:2px solid var(--b2);outline-offset:2px}
+
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:36px;align-items:start}
+  @media(max-width:1060px){.main{grid-template-columns:minmax(0,1fr)}}
+  .stage{position:relative;height:min(78vh,760px);min-height:420px}
+  #sky{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #sky:active{cursor:grabbing}
+  #tip{position:absolute;z-index:3;display:none;pointer-events:none;background:var(--ink);color:var(--page);
+    border-radius:6px;padding:10px 13px;font-size:13px;line-height:1.65;width:250px;
+    box-shadow:0 6px 24px rgba(8,20,60,.35)}
+  #tip b{font-family:var(--serif);font-size:16px;font-weight:600}
+  #tip .ms{font-family:var(--serif);font-size:22px;font-variant-numeric:lining-nums tabular-nums}
+  #tip .sub{color:#4a5f99}
+  .where{position:absolute;left:0;bottom:4px;font-size:13px;color:var(--haze);pointer-events:none}
+  .where strong{color:var(--ink);font-weight:500}
+
+  aside{padding-top:18px}
+  .status{font-size:13px;color:var(--haze);display:flex;align-items:center;gap:8px;min-height:21px}
+  .status i{width:8px;height:8px;border-radius:50%;background:var(--b2)}
+  .status.busy i{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .lede{font-family:var(--serif);font-size:27px;line-height:1.4;margin:14px 0 10px;
+    font-variant-numeric:lining-nums;text-wrap:balance}
+  .lede em{font-style:normal;color:var(--b2)}
+  .lede span{white-space:nowrap}
+  .facts{font-size:13.5px;color:var(--haze);margin:0 0 22px}
+  .facts strong{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+
+  .track{height:2px;background:var(--faint);margin:0 0 22px;overflow:hidden}
+  .track>span{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+
+  .ledger{max-height:min(56vh,560px);overflow:auto;padding-right:6px;
+    scrollbar-width:thin;scrollbar-color:var(--faint) transparent}
+  .group{margin-bottom:18px}
+  .group h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;
+    font-family:var(--serif);font-weight:400;font-size:18px}
+  .group h2 span{font-family:var(--sans);font-size:12.5px;color:var(--haze)}
+  .row{display:grid;grid-template-columns:76px 1fr 54px;gap:10px;align-items:center;
+    font-size:13.5px;padding:3px 4px;margin:0 -4px;border-radius:4px;cursor:default}
+  .row:hover,.row.hl{background:rgba(244,247,255,.08)}
+  .row .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .v{text-align:right;font-family:var(--serif);font-size:15px;font-variant-numeric:lining-nums tabular-nums}
+  .row.wait{color:var(--haze)} .row.fail .v{color:var(--haze);font-family:var(--sans);font-size:12.5px}
+  .bar{position:relative;height:6px;border-radius:3px;background:rgba(244,247,255,.1)}
+  .bar>b{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+  .bar>s{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--ink);opacity:.8}
+
+  .key{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--haze);margin:6px 0 0}
+  .key span{display:flex;align-items:center;gap:6px}
+  .key i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .key .tick{width:1.5px;height:12px;border-radius:0;background:var(--ink)}
+  .notes{margin-top:30px;padding-top:16px;border-top:1px solid var(--faint);
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 36px;
+    font-size:12.5px;line-height:1.75;color:var(--haze)}
+  .notes p{margin:0;max-width:60ch}
+  .notes strong{color:var(--ink);font-weight:500}
+  @media(max-width:640px){.app{padding:20px 16px 28px}.lede{font-size:23px}.stage{height:62vh}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>你到世界有多远</h1>
+    <div class="controls">
+      <button id="btnRescan">重新测量</button>
+      <button id="btnCoast" aria-pressed="true">海岸线</button>
+      <button id="btnSpin" aria-pressed="true">自转</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="stage" id="stage">
+      <canvas id="sky" aria-label="地球上的延迟连线"></canvas>
+      <div id="tip"></div>
+      <div class="where" id="where">正在确定你的位置</div>
+    </section>
+
+    <aside>
+      <div class="status busy" id="status"><i></i><span id="statusText">准备中</span></div>
+      <p class="lede" id="lede">正在测量信号从你这里出发，到世界各地再回来要多久。</p>
+      <p class="facts" id="facts"></p>
+      <div class="track"><span id="progress"></span></div>
+      <div class="ledger" id="ledger"></div>
+      <div class="key">
+        <span><i style="background:var(--b1)"></i>50 毫秒内</span>
+        <span><i style="background:var(--b2)"></i>50–150</span>
+        <span><i style="background:var(--b3)"></i>150–250</span>
+        <span><i style="background:var(--b4)"></i>250 以上</span>
+        <span><i class="tick"></i>光速下限</span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="notes">
+    <p><strong>怎么测的</strong>　浏览器发不了 ping，所以页面直接向各地云机房（AWS、阿里云的区域地址，都是固定机房）发 HTTPS 请求。每个地点先连一次，再在同一条连接上测 4 次取中位数，约等于一次网络往返，通常比 ping 高几毫秒。</p>
+    <p><strong>光速下限</strong>　光在光纤里每毫秒约走 200 公里，往返就是距离 ÷ 100 毫秒。真实线路要绕路、过路由器，所以总比这条线慢。开着代理或 VPN 时，测到的是代理出口的路径。</p>
+    <p><strong>隐私</strong>　你的大致位置通过 ip.sb 或 geojs.io 按 IP 查出，只用来画图。测量结果只留在这个页面里，不上传也不保存。地图只画海岸线，不表示任何边界。</p>
+  </div>
+</div>
+
+<script>
+const LAND=__LAND_DATA__;
+const AWS=r=>"https://dynamodb."+r+".amazonaws.com/ping";
+const ALI=r=>"https://oss-"+r+".aliyuncs.com/";
+/* [城市, 大区, 纬度, 经度, 服务商, 区域代码, URL] */
+const NODES=[
+  ["北京","中国",39.90,116.40,"阿里云","cn-beijing",ALI("cn-beijing")],
+  ["上海","中国",31.23,121.47,"阿里云","cn-shanghai",ALI("cn-shanghai")],
+  ["杭州","中国",30.27,120.16,"阿里云","cn-hangzhou",ALI("cn-hangzhou")],
+  ["深圳","中国",22.54,114.06,"阿里云","cn-shenzhen",ALI("cn-shenzhen")],
+  ["广州","中国",23.13,113.26,"阿里云","cn-guangzhou",ALI("cn-guangzhou")],
+  ["成都","中国",30.57,104.07,"阿里云","cn-chengdu",ALI("cn-chengdu")],
+  ["青岛","中国",36.07,120.38,"阿里云","cn-qingdao",ALI("cn-qingdao")],
+  ["乌兰察布","中国",41.00,113.13,"阿里云","cn-wulanchabu",ALI("cn-wulanchabu")],
+  ["宁夏中卫","中国",37.50,105.19,"AWS","cn-northwest-1","https://dynamodb.cn-northwest-1.amazonaws.com.cn/ping"],
+  ["中国香港","中国",22.32,114.17,"AWS","ap-east-1",AWS("ap-east-1")],
+  ["中国台北","中国",25.03,121.57,"AWS","ap-east-2",AWS("ap-east-2")],
+  ["东京","亚洲",35.68,139.69,"AWS","ap-northeast-1",AWS("ap-northeast-1")],
+  ["大阪","亚洲",34.69,135.50,"AWS","ap-northeast-3",AWS("ap-northeast-3")],
+  ["首尔","亚洲",37.57,126.98,"AWS","ap-northeast-2",AWS("ap-northeast-2")],
+  ["新加坡","亚洲",1.35,103.82,"AWS","ap-southeast-1",AWS("ap-southeast-1")],
+  ["吉隆坡","亚洲",3.14,101.69,"AWS","ap-southeast-5",AWS("ap-southeast-5")],
+  ["曼谷","亚洲",13.76,100.50,"AWS","ap-southeast-7",AWS("ap-southeast-7")],
+  ["雅加达","亚洲",-6.21,106.85,"AWS","ap-southeast-3",AWS("ap-southeast-3")],
+  ["孟买","亚洲",19.08,72.88,"AWS","ap-south-1",AWS("ap-south-1")],
+  ["阿联酋","亚洲",25.20,55.27,"AWS","me-central-1",AWS("me-central-1")],
+  ["特拉维夫","亚洲",32.08,34.78,"AWS","il-central-1",AWS("il-central-1")],
+  ["伦敦","欧洲",51.51,-0.13,"AWS","eu-west-2",AWS("eu-west-2")],
+  ["都柏林","欧洲",53.35,-6.26,"AWS","eu-west-1",AWS("eu-west-1")],
+  ["巴黎","欧洲",48.86,2.35,"AWS","eu-west-3",AWS("eu-west-3")],
+  ["法兰克福","欧洲",50.11,8.68,"AWS","eu-central-1",AWS("eu-central-1")],
+  ["斯德哥尔摩","欧洲",59.33,18.07,"AWS","eu-north-1",AWS("eu-north-1")],
+  ["米兰","欧洲",45.46,9.19,"AWS","eu-south-1",AWS("eu-south-1")],
+  ["西班牙","欧洲",41.65,-0.88,"AWS","eu-south-2",AWS("eu-south-2")],
+  ["弗吉尼亚","北美",39.04,-77.49,"AWS","us-east-1",AWS("us-east-1")],
+  ["俄勒冈","北美",45.84,-119.70,"AWS","us-west-2",AWS("us-west-2")],
+  ["北加州","北美",37.34,-121.89,"AWS","us-west-1",AWS("us-west-1")],
+  ["蒙特利尔","北美",45.50,-73.57,"AWS","ca-central-1",AWS("ca-central-1")],
+  ["卡尔加里","北美",51.05,-114.07,"AWS","ca-west-1",AWS("ca-west-1")],
+  ["墨西哥","北美",20.59,-100.39,"AWS","mx-central-1",AWS("mx-central-1")],
+  ["圣保罗","南美",-23.55,-46.63,"AWS","sa-east-1",AWS("sa-east-1")],
+  ["开普敦","非洲",-33.92,18.42,"AWS","af-south-1",AWS("af-south-1")],
+  ["悉尼","大洋洲",-33.87,151.21,"AWS","ap-southeast-2",AWS("ap-southeast-2")],
+  ["墨尔本","大洋洲",-37.81,144.96,"AWS","ap-southeast-4",AWS("ap-southeast-4")]
+].map(a=>({city:a[0],cont:a[1],lat:a[2],lng:a[3],prov:a[4],code:a[5],url:a[6]}));
+const CONTS=["中国","亚洲","欧洲","北美","南美","非洲","大洋洲"];
+const TIMEOUT=5000,SAMPLES=4,WORKERS=4;
+const RAD=Math.PI/180;
+const PAGE="#1B3B8F",INK="#F4F7FF";
+const B=["#FFFFFF","#FFE27A","#FFA94D","#FF7A9A"],OFF="rgba(244,247,255,.4)";
+function band(ms){ if(ms===null)return OFF; return ms<50?B[0]:ms<150?B[1]:ms<250?B[2]:B[3]; }
+function median(a){ if(!a.length)return null; const s=[...a].sort((x,y)=>x-y),m=s.length>>1;
+  return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+const fmt=v=>v===null?"—":v<10?v.toFixed(1):v.toFixed(0);
+const $=id=>document.getElementById(id);
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const cv=$("sky"),ctx=cv.getContext("2d"),stage=$("stage"),tip=$("tip");
+let CW=0,CH=0,CX=0,CY=0,R=0;
+function resize(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  CW=stage.clientWidth; CH=stage.clientHeight;
+  cv.width=CW*dpr; cv.height=CH*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  CX=CW/2; CY=CH/2; R=Math.min(CW*.44,CH*.44);
+}
+window.addEventListener("resize",resize); resize();
+
+let SRC=null,rotDeg=110,viewLat=20,spin=!calm,showCoast=true,dragging=false,dragX=0,dragY=0;
+let clock=0,lastTs=0,RUN=0,scanning=false,hover=null;
+const items=NODES.map(n=>({n,state:"idle",ms:null,cold:null,samples:[],
+  startAt:0,fly:0,ripple:null,sx:0,sy:0,vis:false}));
+if(calm)$("btnSpin").setAttribute("aria-pressed","false");
+
+function angDist(lat1,lng1,lat2,lng2){
+  const p1=lat1*RAD,p2=lat2*RAD,dl=(lng2-lng1)*RAD;
+  return Math.acos(Math.min(1,Math.max(-1,
+    Math.sin(p1)*Math.sin(p2)+Math.cos(p1)*Math.cos(p2)*Math.cos(dl))));
+}
+const km=(a,b)=>angDist(a.lat,a.lng,b.lat,b.lng)*6371;
+// Light in fibre covers ~200 km/ms, so the round-trip floor is d/100 ms.
+const floorMs=n=>SRC?km(SRC,n)/100:null;
+
+/* ---------- globe ---------- */
+function proj(lat,lng){
+  let dl=lng-rotDeg; dl=((dl+180)%360+360)%360-180;
+  const p=lat*RAD,l=dl*RAD,p0=viewLat*RAD;
+  const cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l),sl=Math.sin(l);
+  return {x:CX+R*cp*sl, y:CY-R*(Math.cos(p0)*sp-Math.sin(p0)*cp*cl),
+    z:Math.sin(p0)*sp+Math.cos(p0)*cp*cl};
+}
+function polyline(points){
+  let pen=false;
+  points.forEach(q=>{
+    if(q.z<=0){pen=false;return;}
+    if(!pen){ctx.moveTo(q.x,q.y);pen=true;} else ctx.lineTo(q.x,q.y);
+  });
+}
+function dot(x,y,r,color,alpha){
+  ctx.globalAlpha=alpha===undefined?1:alpha; ctx.fillStyle=color;
+  ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill(); ctx.globalAlpha=1;
+}
+function drawGlobe(){
+  ctx.fillStyle="#14307A";ctx.beginPath();ctx.arc(CX,CY,R,0,6.2832);ctx.fill();
+  // graticule
+  ctx.strokeStyle="rgba(244,247,255,.13)";ctx.lineWidth=.8;ctx.beginPath();
+  for(let lat=-60;lat<=60;lat+=30){const pts=[];for(let r=-180;r<=180;r+=4)pts.push(proj(lat,rotDeg+r));polyline(pts);}
+  for(let r=-180;r<180;r+=30){const pts=[];for(let lat=-90;lat<=90;lat+=4)pts.push(proj(lat,rotDeg+r));polyline(pts);}
+  ctx.stroke();
+  /* Real land/sea boundary lines decoded from Natural Earth 110m topology.
+     Only coastlines are drawn: no national borders, no administrative lines. */
+  if(showCoast){
+    ctx.fillStyle="rgba(244,247,255,.2)";
+    for(let i=0;i<LAND.dots.length;i++){
+      const p=LAND.dots[i],q=proj(p[1],p[0]); if(q.z>.04)ctx.fillRect(q.x-.7,q.y-.7,1.4,1.4);
+    }
+    ctx.strokeStyle="rgba(244,247,255,.5)";ctx.lineWidth=1;ctx.lineJoin="round";ctx.beginPath();
+    for(let k=0;k<LAND.lines.length;k++){
+      const seg=LAND.lines[k];let pen=false;
+      for(let i=0;i<seg.length;i++){
+        const q=proj(seg[i][1],seg[i][0]);
+        if(q.z<=0){pen=false;continue;}
+        if(!pen){ctx.moveTo(q.x,q.y);pen=true;}else ctx.lineTo(q.x,q.y);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(244,247,255,.75)";ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.arc(CX,CY,R,0,6.2832);ctx.stroke();
+}
+/* Quadratic arc bowed outward from the globe centre. */
+function arcCtl(s,t){
+  const d=Math.hypot(t.x-s.x,t.y-s.y)||1,mx=(s.x+t.x)/2,my=(s.y+t.y)/2;
+  const m=Math.hypot(mx-CX,my-CY)||1,h=Math.min(R*.55,d*.26+18);
+  return {x:mx+(mx-CX)/m*h,y:my+(my-CY)/m*h};
+}
+function bez(s,c,t,p){const u=1-p;return{x:u*u*s.x+2*u*p*c.x+p*p*t.x,y:u*u*s.y+2*u*p*c.y+p*p*t.y};}
+function drawArc(s,t,col,alpha,p,w){
+  const c=arcCtl(s,t);
+  ctx.globalAlpha=alpha;ctx.strokeStyle=col;ctx.lineWidth=w||1.3;
+  ctx.beginPath();ctx.moveTo(s.x,s.y);
+  for(let i=1;i<=28;i++){const b=bez(s,c,t,p*i/28);ctx.lineTo(b.x,b.y);}
+  ctx.stroke();ctx.globalAlpha=1;
+  return c;
+}
+function tag(text,x,y,color,font){
+  ctx.font=font;ctx.lineJoin="round";ctx.lineWidth=4;ctx.strokeStyle=PAGE;
+  ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
+}
+
+function draw(){
+  ctx.clearRect(0,0,CW,CH);
+  drawGlobe();
+  const s=SRC?proj(SRC.lat,SRC.lng):null;
+
+  items.forEach(it=>{
+    const q=proj(it.n.lat,it.n.lng); it.sx=q.x;it.sy=q.y;it.vis=q.z>0;
+    if(!s||(it.state!=="flying"&&it.state!=="done"))return;
+    const col=band(it.ms),hl=hover===it;
+    const p=it.state==="done"?1:Math.min(1,(clock-it.startAt)/it.fly);
+    const a=hl?1:it.vis?(it.state==="done"?.42:.85):.12;
+    const c=drawArc(s,q,col,a,Math.max(.02,p),hl?2.2:1.3);
+    if(it.state==="flying"){
+      const b=bez(s,c,q,p); dot(b.x,b.y,3.2,col,it.vis?1:.4);
+      if(p>=1){it.state="done";it.ripple=clock;}
+    }
+    if(it.ripple!==null){
+      const age=(clock-it.ripple)/900;
+      if(age>=1)it.ripple=null;
+      else if(it.vis){ctx.globalAlpha=(1-age)*.8;ctx.strokeStyle=col;ctx.lineWidth=1.3;
+        ctx.beginPath();ctx.arc(q.x,q.y,4+age*20,0,6.2832);ctx.stroke();ctx.globalAlpha=1;}
+    }
+  });
+
+  items.forEach(it=>{
+    const x=it.sx,y=it.sy,vis=it.vis;
+    if(it.state==="idle")dot(x,y,2,INK,vis?.35:.08);
+    else if(it.state==="probing"){
+      const a=((clock-it.startAt)%900)/900;
+      dot(x,y,2.6,INK,vis?1:.2);
+      if(vis){ctx.globalAlpha=(1-a)*.7;ctx.strokeStyle=INK;ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(x,y,4+a*11,0,6.2832);ctx.stroke();ctx.globalAlpha=1;}
+    }
+    else if(it.state==="fail"){
+      ctx.globalAlpha=vis?.75:.15;ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.beginPath();
+      ctx.moveTo(x-3,y-3);ctx.lineTo(x+3,y+3);ctx.moveTo(x+3,y-3);ctx.lineTo(x-3,y+3);
+      ctx.stroke();ctx.globalAlpha=1;
+    }
+    else{
+      dot(x,y,hover===it?5.5:it.state==="done"?4:3.4,band(it.ms),vis?1:.2);
+      if(vis)dot(x,y,1.4,PAGE,1);
+    }
+  });
+
+  // Labels: nearest-to-viewer first; skip a label rather than overlap it.
+  const font="12px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";
+  ctx.font=font;
+  const jobs=items.filter(it=>it.state==="done"||it.state==="fail")
+    .map(it=>({it,q:proj(it.n.lat,it.n.lng)})).filter(j=>j.q.z>.16)
+    .sort((a,b)=>(b.it===hover)-(a.it===hover)||b.q.z-a.q.z);
+  const placed=[];
+  jobs.forEach(({it,q})=>{
+    const text=it.n.city+" "+(it.ms===null?"不通":fmt(it.ms));
+    const tw=ctx.measureText(text).width,cands=[];
+    for(let k=0;k<5;k++){const dy=(k%2?1:-1)*14*Math.ceil(k/2);
+      cands.push({x:q.x+8,y:q.y+4+dy});cands.push({x:q.x-tw-8,y:q.y+4+dy});}
+    const free=c=>!placed.some(p=>c.x+tw+3>p.x1&&c.x-3<p.x2&&c.y+3>p.y1&&c.y-11<p.y2);
+    const pick=cands.find(free);
+    if(!pick)return;
+    placed.push({x1:pick.x-3,x2:pick.x+tw+3,y1:pick.y-11,y2:pick.y+3});
+    tag(text,pick.x,pick.y,it.ms===null?OFF:INK,font);
+  });
+
+  if(s&&s.z>0){
+    if(!calm){const ph=(clock%2400)/2400;
+      ctx.globalAlpha=(1-ph)*.6;ctx.strokeStyle=INK;ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(s.x,s.y,7+ph*28,0,6.2832);ctx.stroke();ctx.globalAlpha=1;}
+    dot(s.x,s.y,6,INK,1);dot(s.x,s.y,2.4,PAGE,1);
+    const f="600 15px 'Songti SC','STSong',serif";ctx.font=f;
+    tag("你",s.x-ctx.measureText("你").width/2,s.y-14,INK,f);
+  }
+}
+
+/* ---------- side panel ---------- */
+const ledger=$("ledger");
+function setStatus(t,busy){$("statusText").textContent=t;$("status").classList.toggle("busy",!!busy);}
+function srcName(){
+  if(!SRC)return "—";
+  return SRC.approx?SRC.city:[SRC.city,SRC.country].filter(Boolean).join("，");
+}
+// Bars use a log scale so 10 ms and 500 ms both stay readable.
+const LO=Math.log(5),HI=Math.log(1000);
+const pos=ms=>Math.max(0,Math.min(100,(Math.log(Math.max(5,ms))-LO)/(HI-LO)*100));
+function updatePanel(){
+  const fin=items.filter(i=>i.state!=="idle"&&i.state!=="probing");
+  const ok=fin.filter(i=>i.ms!==null);
+  $("progress").style.width=(fin.length/items.length*100).toFixed(1)+"%";
+  if(scanning&&SRC)setStatus("正在测量 "+fin.length+" / "+items.length,true);
+
+  if(ok.length){
+    const fast=ok.reduce((a,b)=>b.ms<a.ms?b:a),slow=ok.reduce((a,b)=>b.ms>a.ms?b:a);
+    const first="<span>最快 <em>"+fmt(fast.ms)+" 毫秒</em>到"+fast.n.city+(ok.length===1?"。":"，")+"</span>";
+    $("lede").innerHTML=ok.length===1?first:
+      first+"<span>最慢 "+fmt(slow.ms)+" 毫秒到"+slow.n.city+"。</span>";
+    const ratio=median(ok.filter(i=>floorMs(i.n)>5).map(i=>i.ms/floorMs(i.n)));
+    $("facts").innerHTML="全部地点的中位数 <strong>"+fmt(median(ok.map(i=>i.ms)))+" 毫秒</strong>，"+
+      "<strong>"+ok.length+" / "+items.length+"</strong> 个地点能连上。第一次建立连接中位要 <strong>"+
+      fmt(median(ok.map(i=>i.cold)))+" 毫秒</strong>"+
+      (ratio?"，比光速理论值平均慢 <strong>"+ratio.toFixed(1)+" 倍</strong>。":"。");
+  }
+
+  ledger.innerHTML=CONTS.map(c=>{
+    const rows=items.filter(i=>i.n.cont===c)
+      .sort((a,b)=>(a.ms===null)-(b.ms===null)||(a.ms??0)-(b.ms??0)||km(SRC||a.n,a.n)-km(SRC||b.n,b.n));
+    const med=median(rows.filter(i=>i.ms!==null).map(i=>i.ms));
+    return '<div class="group"><h2>'+c+'<span>'+(med===null?"":"中位 "+fmt(med)+" 毫秒")+'</span></h2>'+
+      rows.map(it=>{
+        const i=items.indexOf(it),f=floorMs(it.n);
+        const cls=it.state==="idle"||it.state==="probing"?"wait":it.ms===null?"fail":"";
+        const val=it.state==="idle"?"":it.state==="probing"?"测量中":it.ms===null?"连不上":fmt(it.ms);
+        const bar=it.ms===null?"":'<b style="width:'+pos(it.ms).toFixed(1)+'%;background:'+band(it.ms)+'"></b>';
+        const tick=f!==null&&f>=5?'<s style="left:'+pos(f).toFixed(1)+'%"></s>':"";
+        return '<div class="row '+cls+(hover===it?" hl":"")+'" data-i="'+i+'"><span class="c">'+it.n.city+
+          '</span><span class="bar">'+bar+tick+'</span><span class="v">'+val+'</span></div>';
+      }).join("")+'</div>';
+  }).join("");
+}
+ledger.addEventListener("mouseover",e=>{const r=e.target.closest(".row");hover=r?items[+r.dataset.i]:null;});
+ledger.addEventListener("mouseleave",()=>{hover=null;});
+
+/* ---------- measurement ---------- */
+function hit(url){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),TIMEOUT);
+  const u=url+(url.includes("?")?"&":"?")+"_="+Math.random().toString(36).slice(2,10);
+  const t0=performance.now();
+  // no-cors: the response is opaque, we only need to know when it arrived.
+  return fetch(u,{mode:"no-cors",cache:"no-store",credentials:"omit",
+    referrerPolicy:"no-referrer",signal:ctl.signal})
+    .then(()=>performance.now()-t0).finally(()=>clearTimeout(tm));
+}
+async function probe(it,run){
+  it.state="probing";it.startAt=clock;updatePanel();
+  try{ it.cold=await hit(it.n.url); }catch(e){ it.cold=null; }
+  const s=[];
+  if(it.cold!==null){
+    for(let i=0;i<SAMPLES&&run===RUN;i++){ try{ s.push(await hit(it.n.url)); }catch(e){} }
+  }
+  if(run!==RUN)return;
+  it.samples=s; it.ms=median(s);
+  it.state=it.ms===null?"fail":"flying"; it.startAt=clock;
+  it.fly=calm?1:Math.min(2200,Math.max(500,400+it.ms*4));
+  updatePanel();
+}
+async function getJSON(url){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),3000);
+  try{ const r=await fetch(url,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:ctl.signal});
+    return await r.json(); } finally{ clearTimeout(tm); }
+}
+async function locate(){
+  const tries=[
+    ["https://api.ip.sb/geoip",j=>({lat:+j.latitude,lng:+j.longitude,city:j.city,country:j.country_code,isp:j.isp||j.organization,ip:j.ip})],
+    ["https://get.geojs.io/v1/ip/geo.json",j=>({lat:+j.latitude,lng:+j.longitude,city:j.city,country:j.country_code,isp:j.organization_name,ip:j.ip})]
+  ];
+  for(const [url,map] of tries){
+    try{ const g=map(await getJSON(url)); if(isFinite(g.lat)&&isFinite(g.lng))return g; }catch(e){}
+  }
+  // Fallback: guess longitude from the browser's UTC offset.
+  return {lat:30,lng:-new Date().getTimezoneOffset()/4,city:"按时区估计的位置",country:"",isp:"",ip:"",approx:true};
+}
+async function scan(){
+  const run=++RUN; scanning=true;
+  items.forEach(it=>{it.state="idle";it.ms=null;it.cold=null;it.samples=[];it.ripple=null;});
+  $("lede").textContent="正在测量信号从你这里出发，到世界各地再回来要多久。";
+  $("facts").textContent="";
+  if(!SRC){
+    setStatus("正在确定你的位置",true); updatePanel();
+    SRC=await locate(); if(run!==RUN)return;
+    rotDeg=SRC.lng; viewLat=Math.max(-30,Math.min(40,SRC.lat*.7));
+    $("where").innerHTML="从 <strong>"+srcName()+"</strong> 出发"+
+      (SRC.isp?"，网络 "+SRC.isp:"")+(SRC.ip?"，IP "+SRC.ip:"");
+  }
+  updatePanel();
+  const queue=[...items].sort((a,b)=>km(SRC,a.n)-km(SRC,b.n));
+  const worker=async()=>{ while(queue.length&&run===RUN) await probe(queue.shift(),run); };
+  await Promise.all(Array.from({length:WORKERS},worker));
+  if(run!==RUN)return;
+  scanning=false;
+  setStatus("测完了，"+new Date().toTimeString().slice(0,5)+" 测量",false);
+  updatePanel();
+}
+
+/* ---------- loop & interaction ---------- */
+function tick(ts){
+  requestAnimationFrame(tick);
+  if(!lastTs)lastTs=ts;
+  const dt=Math.min(60,ts-lastTs);lastTs=ts;
+  clock+=dt;
+  if(spin&&!dragging)rotDeg=(rotDeg+dt*.004)%360;
+  draw();
+}
+cv.addEventListener("pointerdown",e=>{dragging=true;dragX=e.clientX;dragY=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointerup",()=>{dragging=false;});
+cv.addEventListener("pointermove",e=>{
+  if(dragging){
+    rotDeg=(rotDeg-(e.clientX-dragX)*.35+360)%360;
+    viewLat=Math.max(-60,Math.min(60,viewLat+(e.clientY-dragY)*.25));
+    dragX=e.clientX;dragY=e.clientY;
+  }
+  const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  let best=14,hitIt=null;
+  items.forEach(it=>{const d=Math.hypot(it.sx-x,it.sy-y);if(it.vis&&d<best){best=d;hitIt=it;}});
+  hover=hitIt;
+  if(!hitIt){tip.style.display="none";return;}
+  const it=hitIt,n=it.n,d=SRC?km(SRC,n):0;
+  let body;
+  if(it.state==="idle")body='<span class="sub">还没轮到</span>';
+  else if(it.state==="probing")body='<span class="sub">正在测量</span>';
+  else if(it.ms===null)body='<span class="sub">'+TIMEOUT/1000+' 秒内没有回应</span>';
+  else body='<span class="ms">'+it.ms.toFixed(1)+'</span> 毫秒<br><span class="sub">4 次测量：'+
+    it.samples.map(v=>v.toFixed(0)).join("、")+'<br>第一次连接 '+it.cold.toFixed(0)+' 毫秒</span>';
+  tip.innerHTML="<b>"+n.city+"</b><br>"+body+
+    (SRC?'<br><span class="sub">相距 '+Math.round(d).toLocaleString()+' 公里，光速下限 '+(d/100).toFixed(0)+' 毫秒<br>'+n.prov+' '+n.code+'</span>':"");
+  tip.style.display="block";
+  tip.style.left=Math.min(x+16,CW-262)+"px";tip.style.top=Math.max(0,Math.min(y+14,CH-180))+"px";
+});
+cv.addEventListener("pointerleave",()=>{dragging=false;hover=null;tip.style.display="none";});
+$("btnRescan").addEventListener("click",scan);
+function toggle(btn,get,set){btn.addEventListener("click",()=>{set(!get());btn.setAttribute("aria-pressed",String(get()));});}
+toggle($("btnCoast"),()=>showCoast,v=>showCoast=v);
+toggle($("btnSpin"),()=>spin,v=>spin=v);
+
+requestAnimationFrame(tick);
+scan();
+</script>
+</body>
+</html>
