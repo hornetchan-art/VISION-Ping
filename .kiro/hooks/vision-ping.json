@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rebuild and syntax-check index.html",
+      "description": "保存模板、构建脚本或地图数据后，重新生成 index.html，并用 node --check 检查内联脚本的语法。",
+      "trigger": "PostFileSave",
+      "matcher": "(index\\.template\\.html|build\\.py|land-110m\\.json)$",
+      "action": {
+        "type": "command",
+        "command": "python3 build.py && python3 -c \"import re,sys;h=open('index.html',encoding='utf-8').read();sys.stdout.write(re.search(r'<script>(.*)</script>',h,re.S).group(1))\" > /tmp/vp.js && node --check /tmp/vp.js && echo 'index.html rebuilt, script OK'"
+      }
+    },
+    {
+      "name": "Privacy and neutrality review",
+      "description": "改动模板后，提醒 Agent 对照 steering/product.md 的原则检查。",
+      "trigger": "PostFileSave",
+      "matcher": "index\\.template\\.html$",
+      "action": {
+        "type": "agent",
+        "prompt": "index.template.html 刚被修改。请对照 .kiro/steering/product.md 检查：没有新增上传测量结果或统计脚本的请求；地图只画海岸线、不画边界；新机房用的是固定区域地址而不是任播/CDN；页面仍不依赖外部 JS/CSS/字体；如果机房数量变了，README 和 steering 里的数量同步更新。发现问题直接指出。"
+      }
+    }
+  ]
+}
