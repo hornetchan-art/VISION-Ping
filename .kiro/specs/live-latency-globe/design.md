@@ -28,7 +28,7 @@ locate() ──► scan() ──► 4 个 worker ──► probe(节点) ──�
 
 ### 数据
 
-- `NODES`：38 个 `{city, cont, lat, lng, prov, code, url}`。AWS 用 DynamoDB 的 `/ping`，阿里云用 OSS 区域端点，都是固定机房。
+- `NODES`：38 个 `{city, cont, lat, lng, prov, code, url}`，`city` 按界面语言取中文名或英文名。AWS 用 DynamoDB 的 `/ping`，阿里云用 OSS 区域端点，都是固定机房。
 - `items`：每个节点的状态机 `idle → probing → flying → done`，或 `probing → fail`。另外保存 `ms`、`cold`、`samples` 和动画时间戳。
 
 ### 测量
@@ -55,6 +55,12 @@ locate() ──► scan() ──► 4 个 worker ──► probe(节点) ──�
 
 - 延迟条用对数刻度，范围 5–1000 毫秒，所以 10 毫秒和 500 毫秒都看得清。
 - 光速下限 = 大圆距离 ÷ 100；“慢几倍”只统计光速下限超过 5 毫秒的地点，避免除以很小的数。
+
+### 语言
+
+- `LANG`：先看 `?lang=`，再看 `navigator.languages[0]`；以 `zh` 开头用中文，其余都用英文。
+- `I18N.zh` / `I18N.en`：所有界面文字；带数字的句子写成函数，因为中英文语序和标点不同。静态 HTML 保留中文作为默认，加 `data-i18n` 标记，脚本启动时替换。
+- 访客位置的城市、运营商、IP 来自第三方接口，插入 HTML 前用 `esc()` 转义。
 
 ## 错误处理
 

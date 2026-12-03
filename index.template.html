@@ -75,6 +75,9 @@
   .key{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--haze);margin:6px 0 0}
   .key span{display:flex;align-items:center;gap:6px}
   .key i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .key em{font-style:normal}
+  html[lang="en"] .row{grid-template-columns:124px 1fr 64px}
+  html[lang="en"] .lede span{white-space:normal}
   .key .tick{width:1.5px;height:12px;border-radius:0;background:var(--ink)}
   .notes{margin-top:30px;padding-top:16px;border-top:1px solid var(--faint);
     display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 36px;
@@ -87,89 +90,152 @@
 <body>
 <div class="app">
   <header>
-    <h1>你到世界有多远</h1>
+    <h1 data-i18n="title">你到世界有多远</h1>
     <div class="controls">
-      <button id="btnRescan">重新测量</button>
-      <button id="btnCoast" aria-pressed="true">海岸线</button>
-      <button id="btnSpin" aria-pressed="true">自转</button>
+      <button id="btnRescan" data-i18n="rescan">重新测量</button>
+      <button id="btnCoast" aria-pressed="true" data-i18n="coast">海岸线</button>
+      <button id="btnSpin" aria-pressed="true" data-i18n="spin">自转</button>
     </div>
   </header>
 
   <div class="main">
     <section class="stage" id="stage">
-      <canvas id="sky" aria-label="地球上的延迟连线"></canvas>
+      <canvas id="sky" aria-label="地球上的延迟连线" data-i18n-label="sky"></canvas>
       <div id="tip"></div>
-      <div class="where" id="where">正在确定你的位置</div>
+      <div class="where" id="where" data-i18n="locating">正在确定你的位置</div>
     </section>
 
     <aside>
-      <div class="status busy" id="status"><i></i><span id="statusText">准备中</span></div>
-      <p class="lede" id="lede">正在测量信号从你这里出发，到世界各地再回来要多久。</p>
+      <div class="status busy" id="status"><i></i><span id="statusText" data-i18n="prep">准备中</span></div>
+      <p class="lede" id="lede" data-i18n="intro">正在测量信号从你这里出发，到世界各地再回来要多久。</p>
       <p class="facts" id="facts"></p>
       <div class="track"><span id="progress"></span></div>
       <div class="ledger" id="ledger"></div>
       <div class="key">
-        <span><i style="background:var(--b1)"></i>50 毫秒内</span>
+        <span><i style="background:var(--b1)"></i><em data-i18n="k1">50 毫秒内</em></span>
         <span><i style="background:var(--b2)"></i>50–150</span>
         <span><i style="background:var(--b3)"></i>150–250</span>
-        <span><i style="background:var(--b4)"></i>250 以上</span>
-        <span><i class="tick"></i>光速下限</span>
+        <span><i style="background:var(--b4)"></i><em data-i18n="k4">250 以上</em></span>
+        <span><i class="tick"></i><em data-i18n="kfloor">光速下限</em></span>
       </div>
     </aside>
   </div>
 
   <div class="notes">
-    <p><strong>怎么测的</strong>　浏览器发不了 ping，所以页面直接向各地云机房（AWS、阿里云的区域地址，都是固定机房）发 HTTPS 请求。每个地点先连一次，再在同一条连接上测 4 次取中位数，约等于一次网络往返，通常比 ping 高几毫秒。</p>
-    <p><strong>光速下限</strong>　光在光纤里每毫秒约走 200 公里，往返就是距离 ÷ 100 毫秒。真实线路要绕路、过路由器，所以总比这条线慢。开着代理或 VPN 时，测到的是代理出口的路径。</p>
-    <p><strong>隐私</strong>　你的大致位置通过 ip.sb 或 geojs.io 按 IP 查出，只用来画图。测量结果只留在这个页面里，不上传也不保存。地图只画海岸线，不表示任何边界。</p>
+    <p data-i18n-html="note1"><strong>怎么测的</strong>　浏览器发不了 ping，所以页面直接向各地云机房（AWS、阿里云的区域地址，都是固定机房）发 HTTPS 请求。每个地点先连一次，再在同一条连接上测 4 次取中位数，约等于一次网络往返，通常比 ping 高几毫秒。</p>
+    <p data-i18n-html="note2"><strong>光速下限</strong>　光在光纤里每毫秒约走 200 公里，往返就是距离 ÷ 100 毫秒。真实线路要绕路、过路由器，所以总比这条线慢。开着代理或 VPN 时，测到的是代理出口的路径。</p>
+    <p data-i18n-html="note3"><strong>隐私</strong>　你的大致位置通过 ip.sb 或 geojs.io 按 IP 查出，只用来画图。测量结果只留在这个页面里，不上传也不保存。地图只画海岸线，不表示任何边界。</p>
   </div>
 </div>
 
 <script>
 const LAND=__LAND_DATA__;
+/* ---------- language: follow the system/browser language; ?lang=zh|en overrides ---------- */
+const LANG=(()=>{
+  const q=new URLSearchParams(location.search).get("lang");
+  const l=(q||(navigator.languages&&navigator.languages[0])||navigator.language||"zh").toLowerCase();
+  return l.startsWith("zh")?"zh":"en";
+})();
+const I18N={
+  zh:{title:"你到世界有多远",rescan:"重新测量",coast:"海岸线",spin:"自转",sky:"地球上的延迟连线",
+    locating:"正在确定你的位置",prep:"准备中",intro:"正在测量信号从你这里出发，到世界各地再回来要多久。",
+    k1:"50 毫秒内",k4:"250 以上",kfloor:"光速下限",
+    you:"你",youFont:"600 15px 'Songti SC','STSong',serif",down:"不通",fail:"连不上",testing:"测量中",
+    approx:"按时区估计的位置",sep:"，",
+    conts:{},provs:{},
+    measuring:(a,b)=>"正在测量 "+a+" / "+b,
+    done:t=>"测完了，"+t+" 测量",
+    from:(p,isp,ip)=>"从 <strong>"+p+"</strong> 出发"+(isp?"，网络 "+isp:"")+(ip?"，IP "+ip:""),
+    fast:(v,c,last)=>"最快 <em>"+v+" 毫秒</em>到"+c+(last?"。":"，"),
+    slow:(v,c)=>"最慢 "+v+" 毫秒到"+c+"。",
+    facts:(med,ok,all,cold,ratio)=>"全部地点的中位数 <strong>"+med+" 毫秒</strong>，<strong>"+ok+" / "+all+
+      "</strong> 个地点能连上。第一次建立连接中位要 <strong>"+cold+" 毫秒</strong>"+
+      (ratio?"，比光速理论值平均慢 <strong>"+ratio+" 倍</strong>。":"。"),
+    groupMed:v=>"中位 "+v+" 毫秒",
+    queued:"还没轮到",probing:"正在测量",noReply:s=>s+" 秒内没有回应",
+    tipMs:(v,samples,cold)=>'<span class="ms">'+v+'</span> 毫秒<br><span class="sub">4 次测量：'+samples.join("、")+
+      '<br>第一次连接 '+cold+' 毫秒</span>',
+    tipDist:(d,f)=>"相距 "+d+" 公里，光速下限 "+f+" 毫秒",
+    note1:"<strong>怎么测的</strong>　浏览器发不了 ping，所以页面直接向各地云机房（AWS、阿里云的区域地址，都是固定机房）发 HTTPS 请求。每个地点先连一次，再在同一条连接上测 4 次取中位数，约等于一次网络往返，通常比 ping 高几毫秒。",
+    note2:"<strong>光速下限</strong>　光在光纤里每毫秒约走 200 公里，往返就是距离 ÷ 100 毫秒。真实线路要绕路、过路由器，所以总比这条线慢。开着代理或 VPN 时，测到的是代理出口的路径。",
+    note3:"<strong>隐私</strong>　你的大致位置通过 ip.sb 或 geojs.io 按 IP 查出，只用来画图。测量结果只留在这个页面里，不上传也不保存。地图只画海岸线，不表示任何边界。"},
+  en:{title:"How far is the world?",rescan:"Measure again",coast:"Coastlines",spin:"Rotate",sky:"Latency arcs on a globe",
+    locating:"Finding your location",prep:"Getting ready",intro:"Measuring how long a signal takes to leave you, reach places around the world and come back.",
+    k1:"under 50 ms",k4:"250+",kfloor:"light-speed floor",
+    you:"You",youFont:"600 14px -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif",
+    down:"no reply",fail:"no reply",testing:"testing",
+    approx:"your time zone (estimated)",sep:", ",
+    conts:{"中国":"China","亚洲":"Asia","欧洲":"Europe","北美":"North America","南美":"South America","非洲":"Africa","大洋洲":"Oceania"},
+    provs:{"阿里云":"Alibaba Cloud"},
+    measuring:(a,b)=>"Measuring "+a+" / "+b,
+    done:t=>"Done, measured at "+t,
+    from:(p,isp,ip)=>"From <strong>"+p+"</strong>"+(isp?" · "+isp:"")+(ip?" · IP "+ip:""),
+    fast:(v,c)=>"Fastest: <em>"+v+" ms</em> to "+c+". ",
+    slow:(v,c)=>"Slowest: "+v+" ms to "+c+".",
+    facts:(med,ok,all,cold,ratio)=>"Median across all locations <strong>"+med+" ms</strong>; <strong>"+ok+" / "+all+
+      "</strong> reachable. Opening a connection takes <strong>"+cold+" ms</strong> (median)"+
+      (ratio?". On average <strong>"+ratio+"×</strong> the light-speed floor.":"."),
+    groupMed:v=>"median "+v+" ms",
+    queued:"Waiting in line",probing:"Measuring",noReply:s=>"No reply within "+s+" s",
+    tipMs:(v,samples,cold)=>'<span class="ms">'+v+'</span> ms<br><span class="sub">4 samples: '+samples.join(", ")+
+      '<br>First connection '+cold+' ms</span>',
+    tipDist:(d,f)=>d+" km away, light-speed floor "+f+" ms",
+    note1:"<strong>How it's measured</strong>&ensp;Browsers can't send pings, so the page sends HTTPS requests straight to cloud data centers (fixed AWS and Alibaba Cloud regional endpoints). Each location gets one request to open a connection, then 4 more on the same connection. Their median is about one network round trip, usually a few ms above ping.",
+    note2:"<strong>Light-speed floor</strong>&ensp;Light in fibre covers about 200 km per millisecond, so a round trip takes at least distance ÷ 100 ms. Real routes detour and pass through routers, so they are always slower. With a proxy or VPN on, you are measuring the path from its exit.",
+    note3:"<strong>Privacy</strong>&ensp;Your approximate location is looked up from your IP via ip.sb or geojs.io and only used to draw the map. Results stay on this page; nothing is uploaded or saved. The map shows coastlines only, not borders."}
+};
+const T=I18N[LANG];
+const contName=c=>T.conts[c]||c;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+document.documentElement.lang=LANG==="zh"?"zh-CN":"en";
+document.title=T.title;
+document.querySelectorAll("[data-i18n]").forEach(e=>{e.textContent=T[e.dataset.i18n];});
+document.querySelectorAll("[data-i18n-html]").forEach(e=>{e.innerHTML=T[e.dataset.i18nHtml];});
+document.querySelectorAll("[data-i18n-label]").forEach(e=>{e.setAttribute("aria-label",T[e.dataset.i18nLabel]);});
+
 const AWS=r=>"https://dynamodb."+r+".amazonaws.com/ping";
 const ALI=r=>"https://oss-"+r+".aliyuncs.com/";
-/* [城市, 大区, 纬度, 经度, 服务商, 区域代码, URL] */
+/* [城市, 大区, 纬度, 经度, 服务商, 区域代码, URL, 英文城市名] */
 const NODES=[
-  ["北京","中国",39.90,116.40,"阿里云","cn-beijing",ALI("cn-beijing")],
-  ["上海","中国",31.23,121.47,"阿里云","cn-shanghai",ALI("cn-shanghai")],
-  ["杭州","中国",30.27,120.16,"阿里云","cn-hangzhou",ALI("cn-hangzhou")],
-  ["深圳","中国",22.54,114.06,"阿里云","cn-shenzhen",ALI("cn-shenzhen")],
-  ["广州","中国",23.13,113.26,"阿里云","cn-guangzhou",ALI("cn-guangzhou")],
-  ["成都","中国",30.57,104.07,"阿里云","cn-chengdu",ALI("cn-chengdu")],
-  ["青岛","中国",36.07,120.38,"阿里云","cn-qingdao",ALI("cn-qingdao")],
-  ["乌兰察布","中国",41.00,113.13,"阿里云","cn-wulanchabu",ALI("cn-wulanchabu")],
-  ["宁夏中卫","中国",37.50,105.19,"AWS","cn-northwest-1","https://dynamodb.cn-northwest-1.amazonaws.com.cn/ping"],
-  ["中国香港","中国",22.32,114.17,"AWS","ap-east-1",AWS("ap-east-1")],
-  ["中国台北","中国",25.03,121.57,"AWS","ap-east-2",AWS("ap-east-2")],
-  ["东京","亚洲",35.68,139.69,"AWS","ap-northeast-1",AWS("ap-northeast-1")],
-  ["大阪","亚洲",34.69,135.50,"AWS","ap-northeast-3",AWS("ap-northeast-3")],
-  ["首尔","亚洲",37.57,126.98,"AWS","ap-northeast-2",AWS("ap-northeast-2")],
-  ["新加坡","亚洲",1.35,103.82,"AWS","ap-southeast-1",AWS("ap-southeast-1")],
-  ["吉隆坡","亚洲",3.14,101.69,"AWS","ap-southeast-5",AWS("ap-southeast-5")],
-  ["曼谷","亚洲",13.76,100.50,"AWS","ap-southeast-7",AWS("ap-southeast-7")],
-  ["雅加达","亚洲",-6.21,106.85,"AWS","ap-southeast-3",AWS("ap-southeast-3")],
-  ["孟买","亚洲",19.08,72.88,"AWS","ap-south-1",AWS("ap-south-1")],
-  ["阿联酋","亚洲",25.20,55.27,"AWS","me-central-1",AWS("me-central-1")],
-  ["特拉维夫","亚洲",32.08,34.78,"AWS","il-central-1",AWS("il-central-1")],
-  ["伦敦","欧洲",51.51,-0.13,"AWS","eu-west-2",AWS("eu-west-2")],
-  ["都柏林","欧洲",53.35,-6.26,"AWS","eu-west-1",AWS("eu-west-1")],
-  ["巴黎","欧洲",48.86,2.35,"AWS","eu-west-3",AWS("eu-west-3")],
-  ["法兰克福","欧洲",50.11,8.68,"AWS","eu-central-1",AWS("eu-central-1")],
-  ["斯德哥尔摩","欧洲",59.33,18.07,"AWS","eu-north-1",AWS("eu-north-1")],
-  ["米兰","欧洲",45.46,9.19,"AWS","eu-south-1",AWS("eu-south-1")],
-  ["西班牙","欧洲",41.65,-0.88,"AWS","eu-south-2",AWS("eu-south-2")],
-  ["弗吉尼亚","北美",39.04,-77.49,"AWS","us-east-1",AWS("us-east-1")],
-  ["俄勒冈","北美",45.84,-119.70,"AWS","us-west-2",AWS("us-west-2")],
-  ["北加州","北美",37.34,-121.89,"AWS","us-west-1",AWS("us-west-1")],
-  ["蒙特利尔","北美",45.50,-73.57,"AWS","ca-central-1",AWS("ca-central-1")],
-  ["卡尔加里","北美",51.05,-114.07,"AWS","ca-west-1",AWS("ca-west-1")],
-  ["墨西哥","北美",20.59,-100.39,"AWS","mx-central-1",AWS("mx-central-1")],
-  ["圣保罗","南美",-23.55,-46.63,"AWS","sa-east-1",AWS("sa-east-1")],
-  ["开普敦","非洲",-33.92,18.42,"AWS","af-south-1",AWS("af-south-1")],
-  ["悉尼","大洋洲",-33.87,151.21,"AWS","ap-southeast-2",AWS("ap-southeast-2")],
-  ["墨尔本","大洋洲",-37.81,144.96,"AWS","ap-southeast-4",AWS("ap-southeast-4")]
-].map(a=>({city:a[0],cont:a[1],lat:a[2],lng:a[3],prov:a[4],code:a[5],url:a[6]}));
+  ["北京","中国",39.90,116.40,"阿里云","cn-beijing",ALI("cn-beijing"),"Beijing"],
+  ["上海","中国",31.23,121.47,"阿里云","cn-shanghai",ALI("cn-shanghai"),"Shanghai"],
+  ["杭州","中国",30.27,120.16,"阿里云","cn-hangzhou",ALI("cn-hangzhou"),"Hangzhou"],
+  ["深圳","中国",22.54,114.06,"阿里云","cn-shenzhen",ALI("cn-shenzhen"),"Shenzhen"],
+  ["广州","中国",23.13,113.26,"阿里云","cn-guangzhou",ALI("cn-guangzhou"),"Guangzhou"],
+  ["成都","中国",30.57,104.07,"阿里云","cn-chengdu",ALI("cn-chengdu"),"Chengdu"],
+  ["青岛","中国",36.07,120.38,"阿里云","cn-qingdao",ALI("cn-qingdao"),"Qingdao"],
+  ["乌兰察布","中国",41.00,113.13,"阿里云","cn-wulanchabu",ALI("cn-wulanchabu"),"Ulanqab"],
+  ["宁夏中卫","中国",37.50,105.19,"AWS","cn-northwest-1","https://dynamodb.cn-northwest-1.amazonaws.com.cn/ping","Zhongwei"],
+  ["中国香港","中国",22.32,114.17,"AWS","ap-east-1",AWS("ap-east-1"),"Hong Kong, China"],
+  ["中国台北","中国",25.03,121.57,"AWS","ap-east-2",AWS("ap-east-2"),"Taipei, China"],
+  ["东京","亚洲",35.68,139.69,"AWS","ap-northeast-1",AWS("ap-northeast-1"),"Tokyo"],
+  ["大阪","亚洲",34.69,135.50,"AWS","ap-northeast-3",AWS("ap-northeast-3"),"Osaka"],
+  ["首尔","亚洲",37.57,126.98,"AWS","ap-northeast-2",AWS("ap-northeast-2"),"Seoul"],
+  ["新加坡","亚洲",1.35,103.82,"AWS","ap-southeast-1",AWS("ap-southeast-1"),"Singapore"],
+  ["吉隆坡","亚洲",3.14,101.69,"AWS","ap-southeast-5",AWS("ap-southeast-5"),"Kuala Lumpur"],
+  ["曼谷","亚洲",13.76,100.50,"AWS","ap-southeast-7",AWS("ap-southeast-7"),"Bangkok"],
+  ["雅加达","亚洲",-6.21,106.85,"AWS","ap-southeast-3",AWS("ap-southeast-3"),"Jakarta"],
+  ["孟买","亚洲",19.08,72.88,"AWS","ap-south-1",AWS("ap-south-1"),"Mumbai"],
+  ["阿联酋","亚洲",25.20,55.27,"AWS","me-central-1",AWS("me-central-1"),"UAE"],
+  ["特拉维夫","亚洲",32.08,34.78,"AWS","il-central-1",AWS("il-central-1"),"Tel Aviv"],
+  ["伦敦","欧洲",51.51,-0.13,"AWS","eu-west-2",AWS("eu-west-2"),"London"],
+  ["都柏林","欧洲",53.35,-6.26,"AWS","eu-west-1",AWS("eu-west-1"),"Dublin"],
+  ["巴黎","欧洲",48.86,2.35,"AWS","eu-west-3",AWS("eu-west-3"),"Paris"],
+  ["法兰克福","欧洲",50.11,8.68,"AWS","eu-central-1",AWS("eu-central-1"),"Frankfurt"],
+  ["斯德哥尔摩","欧洲",59.33,18.07,"AWS","eu-north-1",AWS("eu-north-1"),"Stockholm"],
+  ["米兰","欧洲",45.46,9.19,"AWS","eu-south-1",AWS("eu-south-1"),"Milan"],
+  ["西班牙","欧洲",41.65,-0.88,"AWS","eu-south-2",AWS("eu-south-2"),"Spain"],
+  ["弗吉尼亚","北美",39.04,-77.49,"AWS","us-east-1",AWS("us-east-1"),"Virginia"],
+  ["俄勒冈","北美",45.84,-119.70,"AWS","us-west-2",AWS("us-west-2"),"Oregon"],
+  ["北加州","北美",37.34,-121.89,"AWS","us-west-1",AWS("us-west-1"),"N. California"],
+  ["蒙特利尔","北美",45.50,-73.57,"AWS","ca-central-1",AWS("ca-central-1"),"Montreal"],
+  ["卡尔加里","北美",51.05,-114.07,"AWS","ca-west-1",AWS("ca-west-1"),"Calgary"],
+  ["墨西哥","北美",20.59,-100.39,"AWS","mx-central-1",AWS("mx-central-1"),"Mexico"],
+  ["圣保罗","南美",-23.55,-46.63,"AWS","sa-east-1",AWS("sa-east-1"),"São Paulo"],
+  ["开普敦","非洲",-33.92,18.42,"AWS","af-south-1",AWS("af-south-1"),"Cape Town"],
+  ["悉尼","大洋洲",-33.87,151.21,"AWS","ap-southeast-2",AWS("ap-southeast-2"),"Sydney"],
+  ["墨尔本","大洋洲",-37.81,144.96,"AWS","ap-southeast-4",AWS("ap-southeast-4"),"Melbourne"]
+].map(a=>({city:LANG==="zh"?a[0]:a[7],cont:a[1],lat:a[2],lng:a[3],prov:a[4],code:a[5],url:a[6]}));
 const CONTS=["中国","亚洲","欧洲","北美","南美","非洲","大洋洲"];
 const TIMEOUT=5000,SAMPLES=4,WORKERS=4;
 const RAD=Math.PI/180;
@@ -326,7 +392,7 @@ function draw(){
     .sort((a,b)=>(b.it===hover)-(a.it===hover)||b.q.z-a.q.z);
   const placed=[];
   jobs.forEach(({it,q})=>{
-    const text=it.n.city+" "+(it.ms===null?"不通":fmt(it.ms));
+    const text=it.n.city+" "+(it.ms===null?T.down:fmt(it.ms));
     const tw=ctx.measureText(text).width,cands=[];
     for(let k=0;k<5;k++){const dy=(k%2?1:-1)*14*Math.ceil(k/2);
       cands.push({x:q.x+8,y:q.y+4+dy});cands.push({x:q.x-tw-8,y:q.y+4+dy});}
@@ -342,8 +408,8 @@ function draw(){
       ctx.globalAlpha=(1-ph)*.6;ctx.strokeStyle=INK;ctx.lineWidth=1.2;
       ctx.beginPath();ctx.arc(s.x,s.y,7+ph*28,0,6.2832);ctx.stroke();ctx.globalAlpha=1;}
     dot(s.x,s.y,6,INK,1);dot(s.x,s.y,2.4,PAGE,1);
-    const f="600 15px 'Songti SC','STSong',serif";ctx.font=f;
-    tag("你",s.x-ctx.measureText("你").width/2,s.y-14,INK,f);
+    const f=T.youFont;ctx.font=f;
+    tag(T.you,s.x-ctx.measureText(T.you).width/2,s.y-14,INK,f);
   }
 }
 
@@ -352,7 +418,7 @@ const ledger=$("ledger");
 function setStatus(t,busy){$("statusText").textContent=t;$("status").classList.toggle("busy",!!busy);}
 function srcName(){
   if(!SRC)return "—";
-  return SRC.approx?SRC.city:[SRC.city,SRC.country].filter(Boolean).join("，");
+  return SRC.approx?SRC.city:[SRC.city,SRC.country].filter(Boolean).join(T.sep);
 }
 // Bars use a log scale so 10 ms and 500 ms both stay readable.
 const LO=Math.log(5),HI=Math.log(1000);
@@ -361,29 +427,27 @@ function updatePanel(){
   const fin=items.filter(i=>i.state!=="idle"&&i.state!=="probing");
   const ok=fin.filter(i=>i.ms!==null);
   $("progress").style.width=(fin.length/items.length*100).toFixed(1)+"%";
-  if(scanning&&SRC)setStatus("正在测量 "+fin.length+" / "+items.length,true);
+  if(scanning&&SRC)setStatus(T.measuring(fin.length,items.length),true);
 
   if(ok.length){
     const fast=ok.reduce((a,b)=>b.ms<a.ms?b:a),slow=ok.reduce((a,b)=>b.ms>a.ms?b:a);
-    const first="<span>最快 <em>"+fmt(fast.ms)+" 毫秒</em>到"+fast.n.city+(ok.length===1?"。":"，")+"</span>";
+    const first="<span>"+T.fast(fmt(fast.ms),fast.n.city,ok.length===1)+"</span>";
     $("lede").innerHTML=ok.length===1?first:
-      first+"<span>最慢 "+fmt(slow.ms)+" 毫秒到"+slow.n.city+"。</span>";
+      first+"<span>"+T.slow(fmt(slow.ms),slow.n.city)+"</span>";
     const ratio=median(ok.filter(i=>floorMs(i.n)>5).map(i=>i.ms/floorMs(i.n)));
-    $("facts").innerHTML="全部地点的中位数 <strong>"+fmt(median(ok.map(i=>i.ms)))+" 毫秒</strong>，"+
-      "<strong>"+ok.length+" / "+items.length+"</strong> 个地点能连上。第一次建立连接中位要 <strong>"+
-      fmt(median(ok.map(i=>i.cold)))+" 毫秒</strong>"+
-      (ratio?"，比光速理论值平均慢 <strong>"+ratio.toFixed(1)+" 倍</strong>。":"。");
+    $("facts").innerHTML=T.facts(fmt(median(ok.map(i=>i.ms))),ok.length,items.length,
+      fmt(median(ok.map(i=>i.cold))),ratio?ratio.toFixed(1):null);
   }
 
   ledger.innerHTML=CONTS.map(c=>{
     const rows=items.filter(i=>i.n.cont===c)
       .sort((a,b)=>(a.ms===null)-(b.ms===null)||(a.ms??0)-(b.ms??0)||km(SRC||a.n,a.n)-km(SRC||b.n,b.n));
     const med=median(rows.filter(i=>i.ms!==null).map(i=>i.ms));
-    return '<div class="group"><h2>'+c+'<span>'+(med===null?"":"中位 "+fmt(med)+" 毫秒")+'</span></h2>'+
+    return '<div class="group"><h2>'+contName(c)+'<span>'+(med===null?"":T.groupMed(fmt(med)))+'</span></h2>'+
       rows.map(it=>{
         const i=items.indexOf(it),f=floorMs(it.n);
         const cls=it.state==="idle"||it.state==="probing"?"wait":it.ms===null?"fail":"";
-        const val=it.state==="idle"?"":it.state==="probing"?"测量中":it.ms===null?"连不上":fmt(it.ms);
+        const val=it.state==="idle"?"":it.state==="probing"?T.testing:it.ms===null?T.fail:fmt(it.ms);
         const bar=it.ms===null?"":'<b style="width:'+pos(it.ms).toFixed(1)+'%;background:'+band(it.ms)+'"></b>';
         const tick=f!==null&&f>=5?'<s style="left:'+pos(f).toFixed(1)+'%"></s>':"";
         return '<div class="row '+cls+(hover===it?" hl":"")+'" data-i="'+i+'"><span class="c">'+it.n.city+
@@ -431,19 +495,19 @@ async function locate(){
     try{ const g=map(await getJSON(url)); if(isFinite(g.lat)&&isFinite(g.lng))return g; }catch(e){}
   }
   // Fallback: guess longitude from the browser's UTC offset.
-  return {lat:30,lng:-new Date().getTimezoneOffset()/4,city:"按时区估计的位置",country:"",isp:"",ip:"",approx:true};
+  return {lat:30,lng:-new Date().getTimezoneOffset()/4,city:T.approx,country:"",isp:"",ip:"",approx:true};
 }
 async function scan(){
   const run=++RUN; scanning=true;
   items.forEach(it=>{it.state="idle";it.ms=null;it.cold=null;it.samples=[];it.ripple=null;});
-  $("lede").textContent="正在测量信号从你这里出发，到世界各地再回来要多久。";
+  $("lede").textContent=T.intro;
   $("facts").textContent="";
   if(!SRC){
-    setStatus("正在确定你的位置",true); updatePanel();
+    setStatus(T.locating,true); updatePanel();
     SRC=await locate(); if(run!==RUN)return;
     rotDeg=SRC.lng; viewLat=Math.max(-30,Math.min(40,SRC.lat*.7));
-    $("where").innerHTML="从 <strong>"+srcName()+"</strong> 出发"+
-      (SRC.isp?"，网络 "+SRC.isp:"")+(SRC.ip?"，IP "+SRC.ip:"");
+    // City/ISP/IP come from a third-party API: escape before inserting as HTML.
+    $("where").innerHTML=T.from(esc(srcName()),esc(SRC.isp),esc(SRC.ip));
   }
   updatePanel();
   const queue=[...items].sort((a,b)=>km(SRC,a.n)-km(SRC,b.n));
@@ -451,7 +515,7 @@ async function scan(){
   await Promise.all(Array.from({length:WORKERS},worker));
   if(run!==RUN)return;
   scanning=false;
-  setStatus("测完了，"+new Date().toTimeString().slice(0,5)+" 测量",false);
+  setStatus(T.done(new Date().toTimeString().slice(0,5)),false);
   updatePanel();
 }
 
@@ -479,13 +543,12 @@ cv.addEventListener("pointermove",e=>{
   if(!hitIt){tip.style.display="none";return;}
   const it=hitIt,n=it.n,d=SRC?km(SRC,n):0;
   let body;
-  if(it.state==="idle")body='<span class="sub">还没轮到</span>';
-  else if(it.state==="probing")body='<span class="sub">正在测量</span>';
-  else if(it.ms===null)body='<span class="sub">'+TIMEOUT/1000+' 秒内没有回应</span>';
-  else body='<span class="ms">'+it.ms.toFixed(1)+'</span> 毫秒<br><span class="sub">4 次测量：'+
-    it.samples.map(v=>v.toFixed(0)).join("、")+'<br>第一次连接 '+it.cold.toFixed(0)+' 毫秒</span>';
+  if(it.state==="idle")body='<span class="sub">'+T.queued+'</span>';
+  else if(it.state==="probing")body='<span class="sub">'+T.probing+'</span>';
+  else if(it.ms===null)body='<span class="sub">'+T.noReply(TIMEOUT/1000)+'</span>';
+  else body=T.tipMs(it.ms.toFixed(1),it.samples.map(v=>v.toFixed(0)),it.cold.toFixed(0));
   tip.innerHTML="<b>"+n.city+"</b><br>"+body+
-    (SRC?'<br><span class="sub">相距 '+Math.round(d).toLocaleString()+' 公里，光速下限 '+(d/100).toFixed(0)+' 毫秒<br>'+n.prov+' '+n.code+'</span>':"");
+    (SRC?'<br><span class="sub">'+T.tipDist(Math.round(d).toLocaleString(LANG==="zh"?"zh-CN":"en"),(d/100).toFixed(0))+'<br>'+(T.provs[n.prov]||n.prov)+' '+n.code+'</span>':"");
   tip.style.display="block";
   tip.style.left=Math.min(x+16,CW-262)+"px";tip.style.top=Math.max(0,Math.min(y+14,CH-180))+"px";
 });
