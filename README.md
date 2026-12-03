@@ -6,7 +6,7 @@ Open the page and your own browser measures the latency to 38 cloud data centers
 
 **Live demo / 在线访问:** https://hornetchan-art.github.io/VISION-Ping/
 
-**Demo video / 演示视频 (< 3 min):** _TBD_ <!-- TODO: public YouTube link -->
+**Demo video / 演示视频 (< 3 min):** https://www.youtube.com/watch?v=JcrUkhAiQKY
 
 **Kiroween 2026 category / 参赛组别:** Resurrection. A static ping map, whose numbers were measured once on one machine, brought back as a live globe that every visitor measures from their own network.
 
