@@ -342,7 +342,7 @@ function draw(){
       ctx.globalAlpha=(1-ph)*.6;ctx.strokeStyle=INK;ctx.lineWidth=1.2;
       ctx.beginPath();ctx.arc(s.x,s.y,7+ph*28,0,6.2832);ctx.stroke();ctx.globalAlpha=1;}
     dot(s.x,s.y,6,INK,1);dot(s.x,s.y,2.4,PAGE,1);
-    const f="600 15px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.font=f;
+    const f="600 15px 'Songti SC','STSong',serif";ctx.font=f;
     tag("你",s.x-ctx.measureText("你").width/2,s.y-14,INK,f);
   }
 }
