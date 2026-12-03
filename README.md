@@ -1,50 +1,71 @@
 # VISION Ping · 你到世界有多远
 
+Open the page and your own browser measures the latency to 38 cloud data centers around the world, then draws each result as an arc on a globe.
+
 打开网页就会从访客自己的浏览器测到全球 38 个云机房的延迟，并在地球上画成动画。
 
-在线访问：https://hornetchan-art.github.io/VISION-Ping/
+**Live demo / 在线访问:** https://hornetchan-art.github.io/VISION-Ping/
 
-演示视频（3 分钟内）：<!-- TODO: 填入公开的 YouTube 链接 -->
+**Demo video / 演示视频 (< 3 min):** _TBD_ <!-- TODO: public YouTube link -->
 
-Kiroween 参赛组别：**Resurrection**。把一张静态的旧 ping 地图，用 Kiro 重做成每个访客都能实时自测的延迟地球。
+**Kiroween 2026 category / 参赛组别:** Resurrection. A static ping map, whose numbers were measured once on one machine, brought back as a live globe that every visitor measures from their own network.
 
-## 怎么测的
+把一张静态的旧 ping 地图，用 Kiro 重做成每个访客都能实时自测的延迟地球。
 
-浏览器发不了 ICMP ping，页面改为向各地云服务的区域地址（AWS DynamoDB、阿里云 OSS，都是固定机房，不是任播）发 HTTPS 请求：每个地点先连一次，再在同一条连接上测 4 次取中位数，约等于一次网络往返。
+## How it measures / 怎么测的
 
-访客的大致位置通过 ip.sb 或 geojs.io 按 IP 查询，只用于画图；测量结果不上传、不保存。
+Browsers can't send ICMP pings. Instead, the page sends HTTPS requests to fixed regional endpoints of AWS (DynamoDB) and Alibaba Cloud (OSS). These are single data centers, not anycast or CDN addresses, so each number belongs to the city on the map. For every location the page makes one request to open the connection, then 4 more on the same connection and takes the median, which is close to one network round trip.
 
-## 构建
+Each row also shows the speed-of-light floor: light in fibre covers about 200 km per millisecond, so a round trip can't be faster than distance ÷ 100 ms.
 
-`index.html` 是构建产物，可以直接部署到任何静态托管。修改 `index.template.html`（例如增删 `NODES` 列表里的地点）后重新生成：
+Your approximate location is looked up by IP through ip.sb or geojs.io and is only used to draw the globe. Results stay in your browser; nothing is uploaded or stored. If you use a proxy or VPN, you are measuring from its exit point.
+
+浏览器发不了 ICMP ping，页面改为向各地云服务的区域地址（AWS DynamoDB、阿里云 OSS，都是固定机房，不是任播）发 HTTPS 请求：每个地点先连一次，再在同一条连接上测 4 次取中位数，约等于一次网络往返。访客的大致位置通过 ip.sb 或 geojs.io 按 IP 查询，只用于画图；测量结果不上传、不保存。
+
+## How to test / 测试方法
+
+1. Open https://hornetchan-art.github.io/VISION-Ping/. No login or install is needed; measuring starts automatically and takes about 20 seconds.
+2. Watch arcs fly from "你" (you) to each data center. The list on the right fills in by region, with the fastest and slowest locations summarised at the top.
+3. Hover a dot on the globe or a row in the list to see the 4 samples, the first-connection time, the distance and the speed-of-light floor.
+4. Drag to rotate the globe. Use 重新测量 (measure again), 海岸线 (coastline) and 自转 (auto-rotate) to re-run the test or toggle the view.
+
+To run locally / 本地运行:
 
 ```bash
 python3 build.py
 ```
 
-## 怎么用 Kiro 做的
-
-旧版只是一张静态的 ping 地图，数字是事先测好的，换个地方看就不准了。这次用 [Kiro](https://kiro.dev) 重做，所有过程都留在仓库的 [`.kiro/`](.kiro/) 目录里：
-
-- **Spec 驱动开发**：先在 [`.kiro/specs/live-latency-globe/`](.kiro/specs/live-latency-globe/) 和 Kiro 一起写需求（`requirements.md`，EARS 格式的验收标准），再写设计（`design.md`：构建管线、测量状态机、投影和弧线、错误处理），最后拆成任务（`tasks.md`），逐条实现。比如“浏览器发不了 ping，那测什么”这个问题，就是在设计阶段定下的：请求固定区域的云端点，先测一次第一次连接，再测 4 次取中位数。
-- **Steering**：[`.kiro/steering/product.md`](.kiro/steering/product.md) 写清楚产品是干嘛的、延迟怎么测，以及不能破坏的原则：不上传数据、只画海岸线、不用任播地址、保持单文件。[`.kiro/steering/tech.md`](.kiro/steering/tech.md) 写清楚文件分工（只改模板，`index.html` 是构建产物）、增删机房的格式和测试清单。每次和 Kiro 对话都会带上这些规则，所以它不会去引入框架，也不会手改 `index.html`。
-- **Hooks**：[`.kiro/hooks/vision-ping.json`](.kiro/hooks/vision-ping.json) 定义了两个 hook。保存模板、`build.py` 或地图数据后，第一个 hook 自动运行 `python3 build.py`，再用 `node --check` 检查内联脚本的语法；第二个 hook 让 Agent 对照 steering 里的原则，检查改动有没有破坏隐私和中立性。
-- **Vibe 迭代**：配色、标签防重叠、对数延迟条、“比光速慢几倍”这些细节，是在浏览器里边看边和 Kiro 对话调出来的。
-
-## 测试
-
-项目没有单元测试框架。每次改动后运行：
-
 ```bash
-python3 build.py
-python3 -c "import re,sys;h=open('index.html',encoding='utf-8').read();sys.stdout.write(re.search(r'<script>(.*)</script>',h,re.S).group(1))" > /tmp/vp.js
-node --check /tmp/vp.js
+python3 -m http.server
 ```
 
-然后用 `python3 -m http.server` 在浏览器里，按 [`.kiro/steering/tech.md`](.kiro/steering/tech.md) 的手测清单逐项检查。
+Then open http://localhost:8000/. The full manual checklist is in [`.kiro/steering/tech.md`](.kiro/steering/tech.md).
 
-## 许可
+## Build / 构建
+
+`index.html` is a build output and can be deployed to any static host as a single file. Edit `index.template.html` (for example the `NODES` list of locations) and regenerate it with `python3 build.py`. The build only uses the Python 3 standard library and is deterministic. To check the inline script for syntax errors:
+
+```bash
+python3 -c "import re,sys;h=open('index.html',encoding='utf-8').read();sys.stdout.write(re.search(r'<script>(.*)</script>',h,re.S).group(1))" > /tmp/vp.js && node --check /tmp/vp.js
+```
+
+`index.html` 是构建产物。修改 `index.template.html` 后运行 `python3 build.py` 重新生成。
+
+## How Kiro was used / 怎么用 Kiro 做的
+
+The old version was a static ping map: numbers measured in advance from one machine, wrong for anyone else. VISION Ping was rebuilt with [Kiro](https://kiro.dev) in two stages, and everything is kept in [`.kiro/`](.kiro/).
+
+- **Vibe coding the first version.** The working page was built in a Kiro chat session. Kiro worked out that browsers can't ping, probed which regional cloud endpoints are reachable, and settled on "connect once, then take the median of 4 requests". Colours, label collision handling, the log-scale latency bars and the "how many times slower than light" figure were tuned by looking at the page in the browser and iterating in chat.
+- **Specs, written from the working code.** Once the first version worked, Kiro Agent wrote [`.kiro/specs/live-latency-globe/`](.kiro/specs/live-latency-globe/): requirements with EARS acceptance criteria, a design covering the build pipeline, the measurement state machine, projection and error handling, and a task list mapped to the requirements. They record the decisions behind the code and are the reference for future changes.
+- **Steering.** [`.kiro/steering/product.md`](.kiro/steering/product.md) states what the product is, how latency is measured, and the rules that must not break: no uploads or analytics, coastlines only, no anycast endpoints, a single self-contained file. [`.kiro/steering/tech.md`](.kiro/steering/tech.md) covers which file to edit (the template, never `index.html`), the format for adding a data center, and the test checklist. Both are always included, so Kiro follows them in every session.
+- **Hooks.** [`.kiro/hooks/vision-ping.json`](.kiro/hooks/vision-ping.json) uses the Kiro v1 hook schema. When the agent saves the template, `build.py` or the map data, one hook rebuilds `index.html` and runs `node --check` on the inline script. A second hook asks the agent to review template changes against the privacy and neutrality rules in steering.
+
+旧版是一张静态 ping 地图，数字是事先在一台机器上测好的。这次用 Kiro 分两步重做，过程都留在 `.kiro/` 里：先在 Kiro 对话里把能用的第一版做出来（确定测固定区域云端点、先连一次再测 4 次取中位数，配色和细节边看边调）；做出来以后，再由 Kiro Agent 根据代码写出 specs（需求、设计、任务），并加上 steering 规则和 hooks，约束之后的每次修改。
+
+## License / 许可
 
 [MIT](LICENSE)
 
-海岸线数据来自 [Natural Earth](https://www.naturalearthdata.com/) 110m（公有领域），由 [world-atlas](https://github.com/topojson/world-atlas) 转成 TopoJSON。
+Coastline data: [Natural Earth](https://www.naturalearthdata.com/) 110m (public domain), converted to TopoJSON by [world-atlas](https://github.com/topojson/world-atlas).
+
+海岸线数据来自 Natural Earth 110m（公有领域），由 world-atlas 转成 TopoJSON。
