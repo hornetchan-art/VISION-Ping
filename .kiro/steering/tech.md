@@ -28,7 +28,7 @@ inclusion: always
 - AWS 用 `AWS("区域代码")`（DynamoDB `/ping` 端点）；阿里云用 `ALI("区域代码")`（OSS 区域端点）。
 - 坐标取机房所在城市。
 - 新服务商要在 `I18N.en.provs` 里加英文名（AWS 不用）。
-- 数量变了要同步改 `README.md` 和 `steering/product.md` 里的“38 个”。
+- 数量变了要同步改 `README.md`、`steering/product.md`、`specs/live-latency-globe/` 里的“38”。
 
 ## 怎么测（每次改动都要跑）
 
