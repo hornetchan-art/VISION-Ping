@@ -6,6 +6,8 @@ Open the page and your own browser measures the latency to 38 cloud data centers
 
 **Live demo / 在线访问:** https://hornetchan-art.github.io/VISION-Ping/
 
+The page follows your system language: Chinese for `zh-*`, English otherwise. Add `?lang=en` or `?lang=zh` to force one. 页面语言跟随系统：中文系统显示中文，其他显示英文；也可以加 `?lang=en` 或 `?lang=zh` 指定。
+
 **Demo video / 演示视频 (< 3 min):** https://www.youtube.com/watch?v=JcrUkhAiQKY
 
 **Kiroween 2026 category / 参赛组别:** Resurrection. A static ping map, whose numbers were measured once on one machine, brought back as a live globe that every visitor measures from their own network.
