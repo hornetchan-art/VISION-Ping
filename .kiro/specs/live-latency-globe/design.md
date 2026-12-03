@@ -73,4 +73,4 @@ locate() ──► scan() ──► 4 个 worker ──► probe(节点) ──�
 
 ## 测试策略
 
-见 `.kiro/steering/tech.md` 的“怎么测”：自动检查包括构建、`node --check`、构建确定性（`git diff` 为空），再加 8 项浏览器手测清单。
+见 `.kiro/steering/tech.md` 的“怎么测”：自动检查包括构建、`node --check`、构建确定性（`git diff` 为空），再加 9 项浏览器手测清单。
